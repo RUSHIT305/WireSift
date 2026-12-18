@@ -1,0 +1,46 @@
+name: WireSift CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build
+
+      - name: Build
+        run: cmake --build build --config Release
+
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Run demo (Windows)
+        if: runner.os == 'Windows'
+        run: .\build\Release\wiresift_demo.exe
+
+      - name: Run demo (Linux)
+        if: runner.os == 'Linux'
+        run: ./build/wiresift_demo
+
+      - name: Run benchmark (Windows)
+        if: runner.os == 'Windows'
+        run: .\build\Release\wiresift_benchmark.exe
+
+      - name: Run benchmark (Linux)
+        if: runner.os == 'Linux'
+        run: ./build/wiresift_benchmark
